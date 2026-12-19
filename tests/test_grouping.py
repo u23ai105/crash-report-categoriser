@@ -46,10 +46,10 @@ class GroupingTests(TestCase):
 class MatchingTests(TestCase):
     def test_drift_and_exact_alias(self):
         # A and C have different immediate callers. B adds a method before A.
-        # C then changes just the new leading method.
+        # C changes the new leading method and the outer caller.
         a = signature(trace("Store.run", "Editor.save"))
-        b = signature(trace("Store.prepare", "Store.run", "Editor.save"))
-        c = signature(trace("Cache.put", "Store.run", "Editor.save"))
+        b = signature(trace("Cache.prepare", "Store.run", "Editor.save"))
+        c = signature(trace("Cache.put", "Store.run", "Other.open"))
         for variants in (False, True):
             matcher = Matcher(all_variants=variants)
             first = matcher.assign(a)
