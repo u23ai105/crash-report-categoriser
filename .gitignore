@@ -1,0 +1,9 @@
+# Downloaded archives, report files and local settings
+/sample-data.zip
+/data/
+/inputs/
+reports-week*.txt
+labelled-sample.txt
+.env
+.env.*
+.DS_Store
