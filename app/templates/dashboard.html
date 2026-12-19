@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crash Report Categoriser</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="#175d57"/>
+        <path d="M5 17h6l3-9 4 16 3-10 2 3h4" fill="none" stroke="white" stroke-width="2.1" stroke-linejoin="round"/>
+      </svg>
+      Crash Report Categoriser
+    </div>
+    {% if history %}
+    <form method="post" action="/reset">
+      <button class="reset" type="button" onclick="document.querySelector('dialog').showModal()">Reset data</button>
+      <dialog aria-labelledby="reset-title">
+        <h2 id="reset-title">Clear all weeks?</h2>
+        <p>This removes all imported reports and history from this workspace.</p>
+        <button type="button" class="secondary" onclick="this.closest('dialog').close()">Cancel</button>
+        <button class="danger" name="confirm" value="yes">Clear all data</button>
+      </dialog>
+    </form>
+    {% endif %}
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h1>Weekly reports</h1>
+    <p>Import one text file at a time, starting with the earliest week.</p>
+  </div>
+  {% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+  <section class="upload">
+    <div>
+      <h2>Import week {{ history|length + 1 }}</h2>
+      <p>Your history is saved in a local SQLite database.</p>
+    </div>
+    <form method="post" action="/import" enctype="multipart/form-data">
+      <input aria-label="Weekly report file" type="file" accept=".txt,text/plain" name="file" required>
+      <button type="submit">Import file</button>
+    </form>
+  </section>
+  {% if history %}
+  <section class="totals" aria-label="All weeks">
+    {% for title, count in [('Weeks imported',history|length),('Reports',totals.reports),('Known users',totals.users),('Releases',totals.releases)] %}
+    <div><span>{{ title }}</span><strong>{{ '{:,}'.format(count) }}</strong></div>
+    {% endfor %}
+  </section>
+  {% endif %}
+  <section>
+    <h2>Import history</h2>
+    {% if history %}
+    <div class="table">
+      <table>
+        <thead><tr><th>Week</th><th>File</th><th>Added</th><th>Duplicates</th><th>Invalid</th></tr></thead>
+        <tbody>
+        {% for item in history %}
+          <tr><td><span class="mobile">Week </span>{{ item.week }}</td><td>{{ item.filename }}</td>
+            {% for label, value in [('Added',item.added), ('Duplicates',item.duplicates), ('Invalid',item.invalid)] %}
+            <td><span class="mobile">{{ label }}</span>{{ '{:,}'.format(value) }}</td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <svg width="64" height="55" viewBox="0 0 64 55" aria-hidden="true" fill="#e4f4ef" stroke="#24766a" stroke-width="1.6">
+        <rect x="10" y="8" width="33" height="38" rx="5" transform="rotate(-10 26 27)"/>
+        <rect x="21" y="6" width="33" height="42" rx="5" fill="white"/>
+        <path d="M28 16h16M28 22h11M27 34h5l3-6 4 11 3-5h6" fill="none"/>
+      </svg>
+      <h3>No weeks imported yet</h3>
+      <p>Each import will show how many reports were added, duplicated or invalid.</p>
+    </div>
+    {% endif %}
+  </section>
+  {% if recent %}
+  <section>
+    <h2>Latest reports <small>Week {{ history[0].week }}</small></h2>
+    <div class="traces">
+    {% for report in recent %}
+      <details>
+        <summary><span>{{ report.report_id }} · {{ report.release }} · {{ 'Crash' if report.crashed else 'Caught' }}</span>
+          {{ report.trace.splitlines()[0] }}</summary>
+        <pre>{{ report.trace }}</pre>
+      </details>
+    {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</main>
+</body>
+</html>
