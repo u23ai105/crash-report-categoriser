@@ -66,3 +66,22 @@ class IssueTests(TestCase):
         self.assertEqual([p["report_id"] for p in pages], ["r3", "r2", "r1"])
         self.assertIn("after a move", pages[1]["reason"])
         self.assertIn("Exact", pages[0]["reason"])
+
+    def test_web_detail_restart_and_reset(self):
+        from fastapi.testclient import TestClient
+        from app.main import create_app
+
+        for variant in (False, True):
+            app = create_app(self.path, all_variants=variant)
+            with TestClient(app) as client:
+                content = b"".join(report(str(i), "Store.write") for i in range(26))
+                page = client.post("/import", files={"file": ("w.txt", content)})
+                self.assertIn("Store.write", page.text)
+                self.assertIn("new", page.text)
+            with TestClient(app) as client:
+                detail = client.get("/issues/1?page=2")
+                self.assertIn("Page 2 of 2", detail.text)
+                self.assertEqual(detail.text.count("<details"), 1)
+                self.assertEqual(client.get("/issues/1?page=3").status_code, 404)
+                client.post("/reset", data={"confirm": "yes"})
+                self.assertEqual(client.get("/issues/1").status_code, 404)

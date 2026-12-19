@@ -40,7 +40,13 @@ class Signature:
     def title(self) -> str:
         location = ".".join(self.frames[0].split(".")[-2:])
         kind = self.error.rsplit(".", 1)[-1]
-        return f"{kind} in {location}"
+        title = f"{kind} in {location}"
+        if self.message.startswith("HTTP "):
+            return f"{title} · {' '.join(self.message.split()[:2])}"
+        if len(self.frames) > 1:
+            caller = ".".join(self.frames[1].split(".")[-2:])
+            return f"{title} via {caller}"
+        return title
 
 
 def signature(trace: str) -> Signature:

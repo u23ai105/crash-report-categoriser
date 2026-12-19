@@ -1,0 +1,23 @@
+<section id="issues">
+  <div class="bar">
+    <h2>Issues <small>{{ issues|length }}</small></h2>
+    <small>Week {{ history[0].week }}</small>
+  </div>
+  <div class="issue-list">
+    <div class="columns headings" aria-hidden="true">
+      <span>Issue</span><span>Status</span><span>Users this week</span><span>Total users</span><span>Total reports</span>
+    </div>
+    {% for i in issues %}
+    <a class="columns issue" href="/issues/{{ i.id }}">
+      <div class="name">
+        <strong>#{{ i.id }} · {{ i.title }}</strong>
+        <small>{{ i.releases | join(' · ') }}</small>
+      </div>
+      <span class="status {{ i.status }}">{{ i.status }}</span>
+      <span><small class="mobile">Users this week</small>{{ '{:,}'.format(i.weekly_users) }}</span>
+      <span><small class="mobile">Total users</small>{{ '{:,}'.format(i.users) }}</span>
+      <span><small class="mobile">Total reports</small>{{ '{:,}'.format(i.reports) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>

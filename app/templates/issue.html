@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Issue {{ issue.id }} · Crash Report Categoriser</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="/#issues">← All issues</a>
+  <span class="status {{ issue.status }}">{{ issue.status }}</span>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <p>Issue #{{ issue.id }} · Week {{ week }}</p>
+    <h1>{{ issue.title }}</h1>
+    <p>{{ issue.weekly_users }} known users affected this week, including {{ issue.crash_users }} who experienced a crash.</p>
+  </div>
+  <section class="totals">
+    {% for label, value in [('Total reports',issue.reports), ('Known users',issue.users), ('Reports this week',issue.weekly_reports), ('Users this week',issue.weekly_users)] %}
+    <div><span>{{ label }}</span><strong>{{ '{:,}'.format(value) }}</strong></div>
+    {% endfor %}
+  </section>
+  <section class="facts">
+    <div><small>First report · UTC</small><p>{{ issue.first_at | utc }}</p></div>
+    <div><small>Last report · UTC</small><p>{{ issue.last_at | utc }}</p></div>
+    <div><small>Affected releases</small><p>{{ issue.releases|join(', ') }}</p></div>
+  </section>
+  <section>
+    <div class="bar">
+      <h2>All reports</h2>
+      <small>Page {{ page }} of {{ pages }}</small>
+    </div>
+    <div class="traces">
+      {% for r in reports %}
+      <details {{ 'open' if loop.first else '' }}>
+        <summary><span>{{ r.report_id }} · {{ 'Crash' if r.crashed else 'Caught' }}</span>
+        {{ r.occurred_at | utc }} UTC · Week {{ r.week }} · v{{ r.release }}</summary>
+        <div class="metadata">
+          <p><b>Device</b> {{ r.device }} · <b>User</b> {{ r.user_id or 'Unknown' }}</p>
+          <p><b>Why it belongs here</b> {{ r.reason }}</p>
+        </div>
+        <pre>{{ r.trace }}</pre>
+      </details>
+      {% endfor %}
+    </div>
+    {% if pages > 1 %}
+    <nav class="bar" aria-label="Report pages">
+      {% if page > 1 %}<a href="?page={{ page - 1 }}">← Previous</a>{% endif %}
+      {% if page < pages %}<a href="?page={{ page + 1 }}">Next →</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>

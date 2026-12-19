@@ -81,7 +81,9 @@
     </div>
     {% endif %}
   </section>
-  {% if recent %}
+  {% if issues %}
+    {% include 'list.html' %}
+  {% elif recent %}
   <section>
     <h2>Latest reports <small>Week {{ history[0].week }}</small></h2>
     <div class="traces">

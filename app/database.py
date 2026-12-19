@@ -4,6 +4,8 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import issues
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS imports (
     week INTEGER PRIMARY KEY,
@@ -42,12 +44,13 @@ def connect(path: Path):
 def initialize(path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as db:
-        db.executescript(SCHEMA)
+        db.executescript(SCHEMA + issues.SCHEMA)
 
 
 def reset(path: Path):
     with connect(path) as db:
         db.execute("DELETE FROM imports")
+        db.execute("DELETE FROM issues")
 
 
 def dashboard(path: Path):
@@ -63,4 +66,4 @@ def dashboard(path: Path):
             FROM reports WHERE week = (SELECT MAX(week) FROM imports)
             ORDER BY occurred_at DESC, report_id DESC LIMIT 5
         """).fetchall()
-        return dict(history=history, totals=totals, recent=recent)
+        return dict(history=history, totals=totals, recent=recent, issues=issues.summaries(db))
