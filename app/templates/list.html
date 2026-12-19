@@ -3,11 +3,22 @@
     <h2>Issues <small>{{ issues|length }}</small></h2>
     <small>Week {{ history[0].week }}</small>
   </div>
+  <p class="ranking">Ranked by users affected this week. Ties go to more users who crashed, then more reports this week.</p>
+  <nav class="filters" aria-label="Filter by issue status">
+    <a href="/#issues" {% if not selected %}aria-current="page"{% endif %}>All {{ issues|length }}</a>
+    {% for label in ['new', 'ongoing', 'back', 'quiet'] %}
+      {% if counts[label] %}
+      <a href="/?status={{ label }}#issues" {% if selected == label %}aria-current="page"{% endif %}>{{ label|capitalize }} {{ counts[label] }}</a>
+      {% else %}
+      <span>{{ label|capitalize }} 0</span>
+      {% endif %}
+    {% endfor %}
+  </nav>
   <div class="issue-list">
     <div class="columns headings" aria-hidden="true">
       <span>Issue</span><span>Status</span><span>Users this week</span><span>Total users</span><span>Total reports</span>
     </div>
-    {% for i in issues %}
+    {% for i in issues if not selected or i.status == selected %}
     <a class="columns issue" href="/issues/{{ i.id }}">
       <div class="name">
         <strong>#{{ i.id }} · {{ i.title }}</strong>

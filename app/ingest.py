@@ -20,8 +20,7 @@ class Summary:
     repeated: bool = False
 
 
-def ingest(path: Path, filename: str, file: BinaryIO, *,
-           all_variants: bool | None = None) -> Summary:
+def ingest(path: Path, filename: str, file: BinaryIO) -> Summary:
     digest = file_digest(file, "sha256").hexdigest()
     file.seek(0)
     with connect(path) as db:
@@ -55,8 +54,7 @@ def ingest(path: Path, filename: str, file: BinaryIO, *,
         if not (added or duplicates or invalid):
             db.rollback()
             return Summary(None, 0, 0, 0)
-        if all_variants is not None:
-            assign_unmatched(db, week=week, all_variants=all_variants)
+        assign_unmatched(db, week=week)
         db.execute("UPDATE imports SET added=?, duplicates=?, invalid=? WHERE week=?",
                    (added, duplicates, invalid, week))
         return Summary(week, added, duplicates, invalid)

@@ -1,3 +1,4 @@
+from collections import Counter
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -20,23 +21,26 @@ def utc(value: str) -> str:
 templates.env.filters["utc"] = utc
 
 
-def create_app(path: Path = BASE.parent / "instance" / "reports.sqlite3", *,
-               all_variants: bool | None = None) -> FastAPI:
+def create_app(path: Path = BASE.parent / "instance" / "reports.sqlite3") -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         database.initialize(path)
-        if all_variants is not None:
-            with database.connect(path) as db:
-                db.execute("BEGIN IMMEDIATE")
-                issues.assign_unmatched(db, all_variants=all_variants)
+        # Backfill any unassigned rows from the import-only prototype.
+        with database.connect(path) as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM reports LEFT JOIN assignments USING(report_id) "
+                          "WHERE signature_id IS NULL LIMIT 1").fetchone():
+                issues.assign_unmatched(db)
         yield
 
     app = FastAPI(title="Crash Report Categoriser", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
     @app.get("/", response_class=HTMLResponse)
-    def home(request: Request, repeat: int | None = None, empty: bool = False):
+    def home(request: Request, status: str = "", repeat: int | None = None, empty: bool = False):
         context = database.dashboard(path)
+        counts = Counter(row["status"] for row in context["issues"])
+        context.update(counts=counts, selected=status if status in counts else "")
         if empty:
             context["message"] = "No report headers found. Select a weekly report file."
         if repeat is not None:
@@ -66,7 +70,7 @@ def create_app(path: Path = BASE.parent / "instance" / "reports.sqlite3", *,
 
     @app.post("/import")
     def upload(file: UploadFile):
-        result = ingest(path, file.filename or "reports.txt", file.file, all_variants=all_variants)
+        result = ingest(path, file.filename or "reports.txt", file.file)
         location = "/"
         if result.repeated:
             location = f"/?repeat={result.week}"
@@ -81,14 +85,6 @@ def create_app(path: Path = BASE.parent / "instance" / "reports.sqlite3", *,
         return RedirectResponse("/", status_code=303)
 
     return app
-
-
-def original_reference():
-    return create_app(all_variants=False)
-
-
-def all_references():
-    return create_app(BASE.parent / "instance" / "variants.sqlite3", all_variants=True)
 
 
 app = create_app()

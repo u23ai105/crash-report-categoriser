@@ -40,7 +40,7 @@
       <h2>Import week {{ history|length + 1 }}</h2>
       <p>Your history is saved in a local SQLite database.</p>
     </div>
-    <form method="post" action="/import" enctype="multipart/form-data">
+    <form method="post" action="/import" enctype="multipart/form-data" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Importing…'">
       <input aria-label="Weekly report file" type="file" accept=".txt,text/plain" name="file" required>
       <button type="submit">Import file</button>
     </form>
@@ -83,19 +83,8 @@
   </section>
   {% if issues %}
     {% include 'list.html' %}
-  {% elif recent %}
-  <section>
-    <h2>Latest reports <small>Week {{ history[0].week }}</small></h2>
-    <div class="traces">
-    {% for report in recent %}
-      <details>
-        <summary><span>{{ report.report_id }} · {{ report.release }} · {{ 'Crash' if report.crashed else 'Caught' }}</span>
-          {{ report.trace.splitlines()[0] }}</summary>
-        <pre>{{ report.trace }}</pre>
-      </details>
-    {% endfor %}
-    </div>
-  </section>
+  {% elif history %}
+    <p class="empty">No valid reports to group yet.</p>
   {% endif %}
 </main>
 </body>

@@ -81,7 +81,7 @@ class ImportTests(TestCase):
             data = {"file": ("one.txt", record().encode())}
             page = client.post("/import", files=data)
             self.assertEqual(page.status_code, 200)
-            self.assertIn("&lt;script&gt;", page.text)
+            self.assertIn("&lt;script&gt;", client.get("/issues/1").text)
             self.assertIn("Already imported", client.post("/import", files=data).text)
             self.assertIn("one.txt", client.post("/reset").text)
             cleared = client.post("/reset", data={"confirm": "yes"})

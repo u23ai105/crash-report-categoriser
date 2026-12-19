@@ -61,9 +61,4 @@ def dashboard(path: Path):
             SELECT COUNT(*) AS reports, COUNT(DISTINCT user_id) AS users,
                    COUNT(DISTINCT release) AS releases FROM reports
         """).fetchone()
-        recent = db.execute("""
-            SELECT report_id, occurred_at, release, crashed, trace
-            FROM reports WHERE week = (SELECT MAX(week) FROM imports)
-            ORDER BY occurred_at DESC, report_id DESC LIMIT 5
-        """).fetchall()
-        return dict(history=history, totals=totals, recent=recent, issues=issues.summaries(db))
+        return dict(history=history, totals=totals, issues=issues.summaries(db))

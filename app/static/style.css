@@ -99,3 +99,19 @@ h1, .facts, .metadata { overflow-wrap: anywhere; }
   .issue .name { grid-column: 1 / -1; }
   .issue .status { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
 }
+button:disabled { opacity: .72; cursor: progress; }
+#issues .bar { min-height: 42px; }
+.ranking { margin: 0 0 14px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.filters > * { font-size: .85rem; border-radius: 7px; padding: 6px 12px; background: white; border: 1px solid #d5e0e4; }
+.filters span { color: #637482; }
+.filters a[aria-current] { background: #145f56; color: #fff; border-color: #145f56; }
+@media(min-width: 861px) {
+  .intro { margin: 20px 0 16px; }
+  .intro h1 { font-size: 1.9rem; }
+  .upload, .totals { padding: 15px 20px; }
+  section { margin-bottom: 21px; }
+  .bar { min-height: 60px; }
+  th, td { padding: 10px 18px; }
+  .table { margin-top: 9px; }
+}

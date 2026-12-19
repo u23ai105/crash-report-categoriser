@@ -26,9 +26,9 @@ CREATE INDEX IF NOT EXISTS assignments_by_signature ON assignments(signature_id)
 """
 
 
-def assign_unmatched(db: sqlite3.Connection, *, all_variants: bool, week: int | None = None):
+def assign_unmatched(db: sqlite3.Connection, *, week: int | None = None):
     """Run inside the import transaction. A missing week backfills earlier imports."""
-    matcher = Matcher(all_variants=all_variants)
+    matcher = Matcher(all_variants=False)
     ids = {}
     for row in db.execute("SELECT * FROM signatures ORDER BY id"):
         data = json.loads(row["features"])
@@ -78,6 +78,7 @@ def summaries(db: sqlite3.Connection) -> list[dict]:
         JOIN signatures s ON s.id=assignments.signature_id
         JOIN issues i ON i.id=s.issue_id CROSS JOIN clock
         GROUP BY i.id
+        ORDER BY weekly_users DESC, crash_users DESC, weekly_reports DESC, i.id ASC
     """)
     return [dict(row) | {"releases": sorted(json.loads(row["releases"]))} for row in rows]
 
