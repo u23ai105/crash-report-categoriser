@@ -1,60 +1,62 @@
 # Crash Report Categoriser
 
-This project follows the [Inito assignment](https://github.com/Inito-Team/hiring-assignments/blob/main/crash-report-categoriser/README.md). The goal is to turn weekly mobile error reports into a prioritised list of issues with stable identities across releases.
+Upload weekly mobile error reports to see which problems affect the most people now. Open an issue to inspect its history, individual stack traces and the reason each report joined it.
 
-## Run locally
+[Watch the walkthrough](docs/demo.mp4) · [Design decisions](DESIGN.md) · [Grouping experiments](docs/baselines.md) · [Inito assignment](https://github.com/Inito-Team/hiring-assignments/blob/main/crash-report-categoriser/README.md)
 
-Tested on Debian GNU/Linux 13 with Python 3.12.16. Install Python 3.12 with pip and venv support. From a terminal in the cloned repository, run the following on Linux or macOS.
+## Start from a clean machine
+
+Tested on Debian GNU/Linux 13 with Python 3.12.16 and Chromium. Install [Python 3.12](https://www.python.org/downloads/) with pip and venv, [Git](https://git-scm.com/downloads), curl and unzip. On macOS or Linux, run the commands below in a terminal. If your interpreter is named `python3.12`, use that name for the venv command.
 
 ```sh
+git clone https://github.com/u23ai105/crash-report-categoriser.git
+cd crash-report-categoriser
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m uvicorn app.main:original_reference --factory --host 127.0.0.1 --port 8000
-```
-
-Open [the local dashboard](http://127.0.0.1:8000). The Python server renders Jinja2 templates. There is no frontend build or separate database process.
-
-## Get the sample data
-
-Download the [sample ZIP](https://raw.githubusercontent.com/Inito-Team/hiring-assignments/main/crash-report-categoriser/sample-data.zip). On Linux or macOS with curl and unzip installed, run these commands from the repository root.
-
-```sh
 curl -fL https://raw.githubusercontent.com/Inito-Team/hiring-assignments/main/crash-report-categoriser/sample-data.zip -o sample-data.zip
 unzip -j sample-data.zip '*/data/*.txt' -d data
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Process the four numbered files in order. The labelled sample is a subset of week one. Keep it separate for [grouping experiments](docs/baselines.md).
+Open [the dashboard](http://127.0.0.1:8000). FastAPI serves the Jinja2 templates and CSS directly. SQLite is included with Python. No frontend build, database service, API keys or model downloads are needed. To run with other files, skip the download and extraction commands.
 
-## Development status
+## Review four weeks
 
-Upload `reports-week1.txt` through `reports-week4.txt` in order with **Import file**. Select an issue for timestamps, releases, an expanded example trace and all associated reports in pages of 25. **Reset data** clears the active database after confirmation.
+1. Choose `data/reports-week1.txt` and click **Import file**. Check the added, duplicate and invalid counts.
+2. Import weeks 2, 3 and 4 individually in that order. The table below shows the expected results on the supplied sample. Keep `labelled-sample.txt` for evaluation.
+3. Click a status to filter the list. In week two, issue #21 is quiet. In week three, select **Back** to see it return with the same ID.
+4. Open any issue to see first and last timestamps in UTC, releases, lifetime totals, weekly impact and an expanded trace. Browse all reports in pages of 25.
+5. Stop the server with Ctrl+C. Restart it with the same Uvicorn command to resume. To start a different app or dataset, choose **Reset data** and confirm **Clear all data**.
 
-This checkpoint compares two approaches to renamed code. The command above previews the original reference. To compare against every known signature, substitute `app.main:all_references` in that command. Each preview has a separate database so their histories never mix. The list currently displays issue IDs in order of creation while the ranking policy is under review.
+| File | Added | Duplicate | Invalid | New | Ongoing | Back | Quiet |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Week 1 | 5,525 | 54 | 19 | 38 | 0 | 0 | 0 |
+| Week 2 | 6,275 | 71 | 19 | 3 | 37 | 0 | 1 |
+| Week 3 | 6,272 | 52 | 19 | 1 | 38 | 1 | 2 |
+| Week 4 | 6,338 | 76 | 19 | 0 | 37 | 0 | 5 |
 
-| Week | Added | Duplicates | Invalid |
-| --- | ---: | ---: | ---: |
-| 1 | 5,525 | 54 | 19 |
-| 2 | 6,275 | 71 | 19 |
-| 3 | 6,272 | 52 | 19 |
-| 4 | 6,338 | 76 | 19 |
+The last four columns are observed outputs. Only the separate week-one sample has reference labels. On those 500 reports the matcher formed 38 groups for 37 labels, missing two same-issue pairs and incorrectly joining none. The sample informed development, so its 99.9856% pairwise F1 does not estimate accuracy on unseen apps.
 
-## Import assumptions
+## Assumptions
 
-- Each preview uses a local SQLite file (`instance/reports.sqlite3` or `instance/variants.sqlite3`). A transaction commits all changes for one week together. Import order defines the timeline.
-- Repeating identical bytes, even under another filename, shows a repeat summary and keeps the current week. A file without any report headers is ignored.
-- The UTF-8 reader starts a new block at each report marker. Field order and surrounding spaces may vary. Timestamps without an offset are interpreted as UTC. A trace needs an error line followed by at least one Android-style stack frame.
-- Only valid reports reserve an ID. Missing users are excluded from distinct-user counts. The labelled sample is for evaluation only.
+- This is a local, single-workspace tool. The database at `instance/reports.sqlite3` contains full traces. Keep it private and run the server on localhost.
+- Import order defines weeks. An identical file, even if renamed, returns a duplicate summary without advancing the week. Files without report headers are ignored. A different file with recognizable blocks counts as a week even when every block is invalid or duplicated.
+- The reader expects UTF-8 text and Android-style traces. It accepts reordered fields, optional users, varying whitespace and timestamps with or without offsets. Missing offsets mean UTC. A trace needs an error line and at least one method frame. A malformed report marker ends the preceding block.
+- Only valid reports reserve their IDs. User counts exclude missing IDs. Issues rank by distinct users affected this week, then distinct users who crashed, then weekly reports. Issue IDs resolve ties. Each issue retains its original reference for new matches.
 
-## Tests
+## Run tests and reproduce the evaluation
+
+From the repository root with the virtual environment active, run the following. Unit tests use temporary databases. The last three commands use the extracted sample data. The last command checks all four imports, assignment totals and ranking in a separate temporary database.
 
 ```sh
 python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 python experiments/baselines.py data/labelled-sample.txt
 python -m experiments.compare data/labelled-sample.txt
+python -m experiments.verify_weeks data
 ```
 
 ## AI assistance
 
-I used OpenAI Codex to inspect the supplied files, run grouping experiments, implement the Python web interface and SQLite imports, write tests and document the results. I chose the stack, parser behaviour, repeat-upload policy and exact signatures with a conservative fallback.
+I used OpenAI Codex to inspect the sample, compare grouping approaches, implement the web app, write tests and documentation, and automate the browser walkthrough. I chose the Python web stack, SQLite, tolerant parsing, repeat-file handling and the two-stage matcher. Codex implemented the recommended original-reference and ranking policies. The application runs locally without AI calls.
