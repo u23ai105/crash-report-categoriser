@@ -104,3 +104,41 @@ def fallback(a: Signature, b: Signature) -> str | None:
         if len(a.message.split()) >= 3 and x[1:] == y[1:]:
             return "Same cause, distinctive message and caller path after a move"
     return None
+
+
+@dataclass(frozen=True)
+class Match:
+    issue_id: int
+    reason: str
+
+
+class Matcher:
+    """Use the exact index first. Only compare within the same exception type."""
+
+    def __init__(self, *, all_variants: bool):
+        self.all_variants = all_variants
+        self.known: dict[Signature, int] = {}
+        self.references: dict[str, list[tuple[Signature, int]]] = {}
+        self.last_id = 0
+
+    def remember(self, key: Signature, issue_id: int):
+        self.known[key] = issue_id
+        if self.all_variants or issue_id > self.last_id:
+            self.references.setdefault(key.error, []).append((key, issue_id))
+        self.last_id = max(self.last_id, issue_id)
+
+    def assign(self, key: Signature) -> Match:
+        if key in self.known:
+            return Match(self.known[key], "Exact normalized signature")
+        candidates = {}
+        for reference, issue_id in self.references.get(key.error, ()):
+            reason = fallback(reference, key)
+            if reason:
+                candidates[issue_id] = reason
+        if len(candidates) == 1:
+            issue_id, reason = candidates.popitem()
+        else:
+            issue_id = self.last_id + 1
+            reason = "Ambiguous match, started separately" if candidates else "First occurrence"
+        self.remember(key, issue_id)
+        return Match(issue_id, reason)

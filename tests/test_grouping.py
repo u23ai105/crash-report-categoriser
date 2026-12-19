@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from app.grouping import fallback, signature
+from app.grouping import Matcher, fallback, signature
 
 
 def trace(*methods, error="app.Error: Invalid request body"):
@@ -41,3 +41,27 @@ class GroupingTests(TestCase):
         a = signature(trace("Store.write", "Editor.save", error="Error"))
         b = signature(trace("Cache.put", "Editor.save", error="Error"))
         self.assertIsNone(fallback(a, b))
+
+
+class MatchingTests(TestCase):
+    def test_drift_and_exact_alias(self):
+        # A and C have different immediate callers. B adds a method before A.
+        # C then changes just the new leading method.
+        a = signature(trace("Store.run", "Editor.save"))
+        b = signature(trace("Store.prepare", "Store.run", "Editor.save"))
+        c = signature(trace("Cache.put", "Store.run", "Editor.save"))
+        for variants in (False, True):
+            matcher = Matcher(all_variants=variants)
+            first = matcher.assign(a)
+            self.assertEqual(first.issue_id, matcher.assign(b).issue_id)
+            self.assertEqual(matcher.assign(b).reason, "Exact normalized signature")
+            self.assertEqual(matcher.assign(c).issue_id == first.issue_id, variants)
+
+    def test_ambiguous_fallback_starts_separate_issue(self):
+        matcher = Matcher(all_variants=False)
+        a = signature(trace("Old.a", "Screen.open", "App.left"))
+        b = signature(trace("Old.b", "Screen.open", "App.right"))
+        c = signature(trace("Old.c", "Screen.open", "App.next"))
+        matcher.remember(a, 1)
+        matcher.remember(b, 2)
+        self.assertEqual(matcher.assign(c).issue_id, 3)

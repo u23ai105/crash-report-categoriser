@@ -30,3 +30,17 @@ python3 experiments/baselines.py data/labelled-sample.txt
 ```
 
 This experiment reads the labelled file separately from the web application. Its keys are benchmarks, and the app does not use the labels to group incoming reports.
+
+## Normalized signatures and fallback
+
+Run `python -m experiments.compare data/labelled-sample.txt` from the repository root. The script passes only trace strings to the matcher. It compares the resulting partitions to the labels after assignment.
+
+| Variant | Groups | Incorrectly joined pairs | Missed pairs | Pairwise F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Exact normalized signatures | 53 | 0 | 1,030 | 91.9619% |
+| Fallback against original references | 38 | 0 | 2 | 99.9856% |
+| Fallback against all known variants | 38 | 0 | 2 | 99.9856% |
+
+All 20 deterministic permutations (seeds 0 through 19) gave the same F1 for both fallback strategies. The two missed pairs came from three reports of a concurrent modification at the same method. There was no message and the callers diverged. Relaxing the caller check could also conflate unrelated failures in shared helpers.
+
+These scores measure the development sample. We inspected it while designing the rules. Shuffling checks sensitivity to order, and cannot establish performance on unseen applications. Later weeks have no ground-truth issue labels.
