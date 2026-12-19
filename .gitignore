@@ -13,3 +13,7 @@ labelled-sample.txt
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Local report history
+/instance/
+*.sqlite3*
