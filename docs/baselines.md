@@ -20,3 +20,13 @@ Each group of size n contributes n(n−1)/2 predicted pairs. Apply the same form
 - **Changing details.** The two API issues share the first three app methods. Their HTTP status codes and later callers differ, while query values vary within an issue.
 
 These are exploratory results on one labelled sample. They do not measure how well a rule follows a rename in a later release or transfers to a different app.
+
+## Reproduce the table
+
+With Python 3.10 or newer, run the following from the project root after extracting the sample files.
+
+```sh
+python3 experiments/baselines.py data/labelled-sample.txt
+```
+
+This experiment reads the labelled file separately from the web application. Its keys are benchmarks, and the app does not use the labels to group incoming reports.
